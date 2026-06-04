@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurer le volet",
+        "description": "Sélectionnez les deux switchs qui contrôlent la montée et la descente du volet.",
+        "data": {
+          "name": "Nom du volet",
+          "switch_up": "Switch de montée",
+          "switch_down": "Switch de descente"
+        }
+      }
+    },
+    "error": {
+      "same_switch": "Les deux switchs doivent être différents.",
+      "unknown": "Erreur inattendue."
+    },
+    "abort": {
+      "already_configured": "Ce volet est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Modifier les relais",
+        "description": "Modifiez les switchs associés aux relais de montée et de descente.",
+        "data": {
+          "switch_up": "Switch de montée",
+          "switch_down": "Switch de descente"
+        }
+      }
+    },
+    "error": {
+      "same_switch": "Les deux switchs doivent être différents.",
+      "unknown": "Erreur inattendue."
+    }
+  }
+}
