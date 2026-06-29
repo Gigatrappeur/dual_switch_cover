@@ -3,11 +3,14 @@
     "step": {
       "user": {
         "title": "Configurer le volet",
-        "description": "Sélectionnez les deux switchs qui contrôlent la montée et la descente du volet.",
+        "description": "Sélectionnez les deux switchs et définissez les durées de déplacement.",
         "data": {
           "name": "Nom du volet",
           "switch_up": "Switch de montée",
-          "switch_down": "Switch de descente"
+          "switch_down": "Switch de descente",
+          "up_time": "Temps de montée (s)",
+          "down_time": "Temps de descente (s)",
+          "startup_delay": "Délai de démarrage (s)"
         }
       }
     },
@@ -22,11 +25,14 @@
   "options": {
     "step": {
       "init": {
-        "title": "Modifier les relais",
-        "description": "Modifiez les switchs associés aux relais de montée et de descente.",
+        "title": "Modifier les paramètres du volet",
+        "description": "Modifiez les switchs et les durées de déplacement.",
         "data": {
           "switch_up": "Switch de montée",
-          "switch_down": "Switch de descente"
+          "switch_down": "Switch de descente",
+          "up_time": "Temps de montée (s)",
+          "down_time": "Temps de descente (s)",
+          "startup_delay": "Délai de démarrage (s)"
         }
       }
     },

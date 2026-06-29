@@ -5,7 +5,33 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import selector
 
-from .const import CONF_SWITCH_DOWN, CONF_SWITCH_UP, DOMAIN
+from .const import (
+    CONF_SWITCH_DOWN,
+    CONF_SWITCH_UP,
+    DEFAULT_DOWN_TIME,
+    DEFAULT_STARTUP_DELAY,
+    DEFAULT_UP_TIME,
+    DOMAIN,
+    OPT_DOWN_TIME,
+    OPT_STARTUP_DELAY,
+    OPT_UP_TIME,
+)
+
+_TIME_NUMBER = selector.NumberSelectorConfig(
+    min=1,
+    max=300,
+    step=0.5,
+    unit_of_measurement="s",
+    mode=selector.NumberSelectorMode.BOX,
+)
+
+_DELAY_NUMBER = selector.NumberSelectorConfig(
+    min=0,
+    max=10,
+    step=0.1,
+    unit_of_measurement="s",
+    mode=selector.NumberSelectorMode.BOX,
+)
 
 
 class DualSwitchCoverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -24,7 +50,14 @@ class DualSwitchCoverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "same_switch"
             else:
                 title = user_input.pop("name")
-                return self.async_create_entry(title=title, data=user_input)
+                options = {
+                    OPT_UP_TIME: user_input.pop(OPT_UP_TIME),
+                    OPT_DOWN_TIME: user_input.pop(OPT_DOWN_TIME),
+                    OPT_STARTUP_DELAY: user_input.pop(OPT_STARTUP_DELAY),
+                }
+                return self.async_create_entry(
+                    title=title, data=user_input, options=options
+                )
 
         schema = vol.Schema(
             {
@@ -36,6 +69,15 @@ class DualSwitchCoverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ),
                 vol.Required(CONF_SWITCH_DOWN): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="switch")
+                ),
+                vol.Optional(OPT_UP_TIME, default=DEFAULT_UP_TIME): selector.NumberSelector(
+                    _TIME_NUMBER
+                ),
+                vol.Optional(OPT_DOWN_TIME, default=DEFAULT_DOWN_TIME): selector.NumberSelector(
+                    _TIME_NUMBER
+                ),
+                vol.Optional(OPT_STARTUP_DELAY, default=DEFAULT_STARTUP_DELAY): selector.NumberSelector(
+                    _DELAY_NUMBER
                 ),
             }
         )
@@ -55,7 +97,7 @@ class DualSwitchCoverConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class DualSwitchCoverOptionsFlow(config_entries.OptionsFlow):
-    """Allow reconfiguring the two relay switches after initial setup."""
+    """Allow reconfiguring switches and timing parameters after initial setup."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         """Initialise the options flow with the existing config entry."""
@@ -64,7 +106,7 @@ class DualSwitchCoverOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(
         self, user_input: dict | None = None
     ) -> config_entries.FlowResult:
-        """Handle the options step — lets the user change the two relay entities."""
+        """Handle the options step — lets the user change relays and timing values."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -80,12 +122,22 @@ class DualSwitchCoverOptionsFlow(config_entries.OptionsFlow):
                         CONF_SWITCH_DOWN: user_input[CONF_SWITCH_DOWN],
                     },
                 )
-                # Propagate to the live hub so it takes effect immediately
+                # Propagate all changes to the live hub immediately
                 hub = self.hass.data[DOMAIN][self._entry.entry_id]
                 hub.switch_up_id = user_input[CONF_SWITCH_UP]
                 hub.switch_down_id = user_input[CONF_SWITCH_DOWN]
+                hub.up_time = float(user_input[OPT_UP_TIME])
+                hub.down_time = float(user_input[OPT_DOWN_TIME])
+                hub.startup_delay = float(user_input[OPT_STARTUP_DELAY])
 
-                return self.async_create_entry(title="", data=self._entry.options)
+                return self.async_create_entry(
+                    title="",
+                    data={
+                        OPT_UP_TIME: float(user_input[OPT_UP_TIME]),
+                        OPT_DOWN_TIME: float(user_input[OPT_DOWN_TIME]),
+                        OPT_STARTUP_DELAY: float(user_input[OPT_STARTUP_DELAY]),
+                    },
+                )
 
         schema = vol.Schema(
             {
@@ -101,6 +153,18 @@ class DualSwitchCoverOptionsFlow(config_entries.OptionsFlow):
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="switch")
                 ),
+                vol.Optional(
+                    OPT_UP_TIME,
+                    default=self._entry.options.get(OPT_UP_TIME, DEFAULT_UP_TIME),
+                ): selector.NumberSelector(_TIME_NUMBER),
+                vol.Optional(
+                    OPT_DOWN_TIME,
+                    default=self._entry.options.get(OPT_DOWN_TIME, DEFAULT_DOWN_TIME),
+                ): selector.NumberSelector(_TIME_NUMBER),
+                vol.Optional(
+                    OPT_STARTUP_DELAY,
+                    default=self._entry.options.get(OPT_STARTUP_DELAY, DEFAULT_STARTUP_DELAY),
+                ): selector.NumberSelector(_DELAY_NUMBER),
             }
         )
 

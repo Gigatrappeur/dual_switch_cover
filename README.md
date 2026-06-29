@@ -8,19 +8,28 @@ Intégration permettant de contrôler un volet roulant piloté par **deux switch
 2. Redémarrer Home Assistant
 3. Aller dans **Paramètres → Appareils & Services → Ajouter une intégration**
 4. Chercher **Dual Switch Cover**
-5. Sélectionner les deux switchs et nommer le volet
+5. Renseigner le nom du volet, les deux switchs et les durées de déplacement
 
 ## Entités créées par device
 
 | Entité | Type | Description |
 |---|---|---|
 | *Nom du volet* | `cover` | Contrôle principal (ouverture, fermeture, stop, position) |
-| Position | `number` (slider 0–100 %) | Position courante ; modifier la valeur déplace le volet |
-| Temps de montée | `number` (boîte, secondes) | Durée pour passer de 0 % à 100 % |
-| Temps de descente | `number` (boîte, secondes) | Durée pour passer de 100 % à 0 % |
-| Délai de démarrage | `number` (boîte, secondes) | Temps incompressible de démarrage moteur (sans déplacement) |
-| Forcer la montée | `button` | Déclenche une montée complète (→ 100 %) |
-| Forcer la descente | `button` | Déclenche une descente complète (→ 0 %) |
+| Position | `number` (slider 0–100 %) | Position courante ; modifier la valeur recalibre sans déplacer |
+| Forcer la montée | `switch` | Active le relais montée sans suivi de position |
+| Forcer la descente | `switch` | Active le relais descente sans suivi de position |
+
+## Paramètres de configuration
+
+Accessibles à la création puis via **Configurer** sur la fiche de l'appareil :
+
+| Paramètre | Défaut | Description |
+|---|---|---|
+| Switch de montée | — | Entité `switch` qui active le relais montée |
+| Switch de descente | — | Entité `switch` qui active le relais descente |
+| Temps de montée | 30 s | Durée pour passer de 0 % à 100 % |
+| Temps de descente | 30 s | Durée pour passer de 100 % à 0 % |
+| Délai de démarrage | 0,5 s | Temps incompressible de démarrage moteur (sans déplacement) |
 
 ## Principe de fonctionnement
 
@@ -30,14 +39,14 @@ switch_up  ON ──────────────────────
 position       [départ]              [début interpolation]  [cible]
 ```
 
-- Pendant le **délai de démarrage** (`startup_delay`), les switchs sont actifs mais la position n'évolue pas (temps incompressible de mise en route du moteur).
+- Pendant le **délai de démarrage** (`startup_delay`), les switchs sont actifs mais la position n'évolue pas.
 - La **position interpolée** est recalculée chaque seconde pendant le mouvement.
 - À la fin du temps calculé, les switchs sont éteints et la position est fixée à la valeur cible.
 - Un `stop_cover` interrompt le mouvement et fige la position courante interpolée.
 
 ## Persistence
 
-Les valeurs de `Temps de montée`, `Temps de descente` et `Délai de démarrage` sont persistées dans les options de la config entry : elles survivent aux redémarrages de Home Assistant.
+Toutes les valeurs — durées de déplacement, délai de démarrage et **position courante** — sont persistées dans les options de la config entry et survivent aux redémarrages de Home Assistant.
 
 ## Compatibilité
 

@@ -13,10 +13,12 @@ from .const import (
     CONF_SWITCH_DOWN,
     CONF_SWITCH_UP,
     DEFAULT_DOWN_TIME,
+    DEFAULT_POSITION,
     DEFAULT_STARTUP_DELAY,
     DEFAULT_UP_TIME,
     DOMAIN,
     OPT_DOWN_TIME,
+    OPT_POSITION,
     OPT_STARTUP_DELAY,
     OPT_UP_TIME,
 )
@@ -38,6 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         up_time=float(entry.options.get(OPT_UP_TIME, DEFAULT_UP_TIME)),
         down_time=float(entry.options.get(OPT_DOWN_TIME, DEFAULT_DOWN_TIME)),
         startup_delay=float(entry.options.get(OPT_STARTUP_DELAY, DEFAULT_STARTUP_DELAY)),
+        position=float(entry.options.get(OPT_POSITION, DEFAULT_POSITION)),
     )
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = hub
@@ -86,6 +89,7 @@ class DualSwitchCoverHub:
         up_time: float,
         down_time: float,
         startup_delay: float,
+        position: float = 0.0,
     ) -> None:
         """Initialise the hub with its two relay entity IDs and travel times."""
         self.hass = hass
@@ -94,13 +98,13 @@ class DualSwitchCoverHub:
         self.switch_up_id = switch_up_id
         self.switch_down_id = switch_down_id
 
-        # Configurable — written by number entities and persisted in options
+        # Configurable — written by config/options flow and persisted in options
         self.up_time: float = up_time
         self.down_time: float = down_time
         self.startup_delay: float = startup_delay
 
-        # Internal state
-        self._position: float = 0.0
+        # Internal state — position is restored from options on startup
+        self._position: float = max(0.0, min(100.0, position))
         self._is_moving: bool = False
         self._direction: str | None = None
         self._force_up_active: bool = False
@@ -140,6 +144,22 @@ class DualSwitchCoverHub:
                 cb()
             else:
                 self.hass.loop.call_soon_threadsafe(cb)
+
+    # ── Persistence ───────────────────────────────────────────────────────────
+
+    def _save_position(self) -> None:
+        """Persist the current position to config entry options.
+
+        No-op when called in a test context where the entry does not exist.
+        Uses async_update_entry (a @callback, always safe on the event loop).
+        """
+        entry = self.hass.config_entries.async_get_entry(self.entry_id)
+        if entry is None:
+            return
+        self.hass.config_entries.async_update_entry(
+            entry,
+            options={**entry.options, OPT_POSITION: self._position},
+        )
 
     # ── Computed state ────────────────────────────────────────────────────────
 
@@ -191,6 +211,7 @@ class DualSwitchCoverHub:
     def set_position(self, value: float) -> None:
         """Recalibrate the known position without triggering any relay or movement."""
         self._position = max(0.0, min(100.0, value))
+        self._save_position()
         self.notify()
 
     # ── Switch helpers ────────────────────────────────────────────────────────
@@ -251,6 +272,7 @@ class DualSwitchCoverHub:
         self._force_up_active = False
         self._force_down_active = False
         await self._async_cut_both()
+        self._save_position()
         self.notify()
 
     def _make_stop_callback(self, target: float):
